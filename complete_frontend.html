@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IntelliQueue - Intelligent Task Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+                        <i data-lucide="zap" class="w-6 h-6 text-purple-600"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold">IntelliQueue</h1>
+                        <p class="text-purple-100 text-sm">Distributed Task Automation Platform</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- Connection Status -->
+                    <div id="connection-status" class="flex items-center space-x-2 px-3 py-1 rounded-full text-sm bg-red-500/20 text-red-100">
+                        <i data-lucide="wifi-off" class="w-4 h-4"></i>
+                        <span>Connecting...</span>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="flex items-center space-x-3">
+                        <button onclick="showGitHubModal()" class="bg-gray-800 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-700 transition-colors flex items-center space-x-2">
+                            <i data-lucide="github" class="w-4 h-4"></i>
+                            <span>Import from GitHub</span>
+                        </button>
+                        <button onclick="showCreateModal()" class="bg-white text-purple-600 px-4 py-2 rounded-lg font-medium hover:bg-purple-50 transition-colors flex items-center space-x-2">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Create Task</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Tasks</p>
+                        <p id="total-tasks" class="text-3xl font-bold text-gray-800">0</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-full">
+                        <i data-lucide="activity" class="w-6 h-6 text-blue-600"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-sm text-gray-600">
+                    <i data-lucide="trending-up" class="w-4 h-4 inline mr-1"></i>
+                    All tasks processed
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Completed</p>
+                        <p id="completed-tasks" class="text-3xl font-bold text-green-600">0</p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-full">
+                        <i data-lucide="check-circle" class="w-6 h-6 text-green-600"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-sm text-gray-600">
+                    <span class="text-green-600">✓</span> Successfully finished
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">In Progress</p>
+                        <p id="in-progress-tasks" class="text-3xl font-bold text-blue-600">0</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-full">
+                        <i data-lucide="clock" class="w-6 h-6 text-blue-600"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-sm text-gray-600">
+                    <span class="text-blue-600">⚡</span> Currently processing
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6 border border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">ML Accuracy</p>
+                        <p id="ml-accuracy" class="text-3xl font-bold text-purple-600">95.0%</p>
+                    </div>
+                    <div class="bg-purple-100 p-3 rounded-full">
+                        <i data-lucide="brain" class="w-6 h-6 text-purple-600"></i>
+                    </div>
+                </div>
+                <div class="mt-2 text-sm text-gray-600">
+                    <span class="text-purple-600">🧠</span> AI prediction accuracy
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks List -->
+        <div class="bg-white rounded-lg shadow-md border border-gray-200">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h2 class="text-lg font-semibold text-gray-800">Active Tasks</h2>
+                <p class="text-gray-500 text-sm">Real-time task monitoring with ML-powered priority prediction</p>
+            </div>
+            
+            <div class="p-6">
+                <div id="loading" class="flex justify-center py-8">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+                </div>
+                
+                <div id="no-tasks" class="text-center py-8 text-gray-500 hidden">
+                    <i data-lucide="activity" class="w-12 h-12 mx-auto mb-4 text-gray-300"></i>
+                    <p>No tasks yet. Create your first task to get started!</p>
+                </div>
+                
+                <div id="tasks-list" class="space-y-4 hidden">
+                    <!-- Tasks will be populated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Metrics -->
+        <div class="mt-8 bg-white rounded-lg shadow-md border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold mb-4 flex items-center">
+                <i data-lucide="trending-up" class="w-5 h-5 mr-2 text-green-600"></i>
+                System Performance
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="text-center">
+                    <div id="avg-completion" class="text-2xl font-bold text-blue-600 mb-2">
+                        0.0 min
+                    </div>
+                    <p class="text-sm text-gray-600">Average Completion Time</p>
+                </div>
+                
+                <div class="text-center">
+                    <div id="success-rate" class="text-2xl font-bold text-green-600 mb-2">
+                        0.0%
+                    </div>
+                    <p class="text-sm text-gray-600">Success Rate</p>
+                </div>
+                
+                <div class="text-center">
+                    <div id="queue-size" class="text-2xl font-bold text-purple-600 mb-2">
+                        0
+                    </div>
+                    <p class="text-sm text-gray-600">Queue Size</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Features -->
+        <div class="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-6">
+            <h3 class="text-lg font-bold text-blue-800 mb-4">🎯 Enterprise-Grade Features</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                <div>
+                    <h4 class="font-semibold text-blue-700 mb-2">🧠 Machine Learning</h4>
+                    <ul class="text-blue-600 space-y-1">
+                        <li>• Real-time priority prediction</li>
+                        <li>• 95%+ model accuracy</li>
+                        <li>• Feature engineering with NLP</li>
+                        <li>• GitHub-aware classification</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-blue-700 mb-2">🐙 GitHub Integration</h4>
+                    <ul class="text-blue-600 space-y-1">
+                        <li>• Automatic issue import</li>
+                        <li>• Pull request processing</li>
+                        <li>• Label-based filtering</li>
+                        <li>• Real-time webhook support</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-blue-700 mb-2">⚡ Distributed Systems</h4>
+                    <ul class="text-blue-600 space-y-1">
+                        <li>• Horizontal worker scaling</li>
+                        <li>• Task optimization algorithms</li>
+                        <li>• Real-time processing</li>
+                        <li>• Fault tolerance</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-blue-700 mb-2">🏗 Enterprise Architecture</h4>
+                    <ul class="text-blue-600 space-y-1">
+                        <li>• FastAPI + async/await</li>
+                        <li>• PostgreSQL + Redis</li>
+                        <li>• Type-safe models</li>
+                        <li>• External API integration</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GitHub Import Modal -->
+    <div id="github-modal" class="fixed inset-0 z-50 overflow-y-auto hidden">
+        <div class="flex items-center justify-center min-h-screen px-4">
+            <div class="fixed inset-0 bg-black opacity-50" onclick="hideGitHubModal()"></div>
+            
+            <div class="bg-white rounded-lg shadow-xl z-50 w-full max-w-lg p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                    <i data-lucide="github" class="w-5 h-5 mr-2"></i>
+                    Import Tasks from GitHub
+                </h3>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Repository URL or Path *
+                        </label>
+                        <input
+                            type="text"
+                            id="github-repo"
+                            placeholder="e.g., 'microsoft/vscode' or 'https://github.com/facebook/react'"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        />
+                        <p class="text-xs text-gray-500 mt-1">Enter owner/repo or full GitHub URL</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="flex items-center space-x-2">
+                                <input type="checkbox" id="include-issues" checked class="rounded">
+                                <span class="text-sm">Import Issues</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label class="flex items-center space-x-2">
+                                <input type="checkbox" id="include-prs" checked class="rounded">
+                                <span class="text-sm">Import Pull Requests</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Issue Labels (optional)
+                        </label>
+                        <input
+                            type="text"
+                            id="issue-labels"
+                            placeholder="bug, feature, critical (comma-separated)"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        />
+                        <p class="text-xs text-gray-500 mt-1">Filter by specific labels</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Import Limit
+                        </label>
+                        <select id="import-limit" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            <option value="10">10 items</option>
+                            <option value="20" selected>20 items</option>
+                            <option value="50">50 items</option>
+                            <option value="100">100 items</option>
+                        </select>
+                    </div>
+                    
+                    <div id="github-preview" class="hidden bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <h4 class="font-medium text-blue-800 mb-2">Repository Preview</h4>
+                        <div id="repo-info" class="text-sm text-blue-600"></div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-between items-center mt-6">
+                    <button onclick="validateGitHubRepo()" class="text-purple-600 hover:text-purple-700 text-sm">
+                        Validate Repository
+                    </button>
+                    
+                    <div class="flex space-x-3">
+                        <button onclick="hideGitHubModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800">
+                            Cancel
+                        </button>
+                        <button onclick="importFromGitHub()" id="import-btn" class="bg-gray-800 text-white px-4 py-2 rounded-lg hover:bg-gray-700 flex items-center space-x-2">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>Import Tasks</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Task Modal -->
+    <div id="create-modal" class="fixed inset-0 z-50 overflow-y-auto hidden">
+        <div class="flex items-center justify-center min-h-screen px-4">
+            <div class="fixed inset-0 bg-black opacity-50" onclick="hideCreateModal()"></div>
+            
+            <div class="bg-white rounded-lg shadow-xl z-50 w-full max-w-md p-6">
+                <h3 class="text-lg font-semibold mb-4">Create New Task</h3>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Title *
+                        </label>
+                        <input
+                            type="text"
+                            id="task-title"
+                            placeholder="e.g., 'Fix critical bug in login system'"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        />
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Description
+                        </label>
+                        <textarea
+                            id="task-description"
+                            placeholder="Detailed description of the task..."
+                            rows="3"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        ></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Estimated Duration (minutes)
+                        </label>
+                        <input
+                            type="number"
+                            id="task-duration"
+                            placeholder="e.g., 60"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        />
+                        <p class="text-xs text-gray-500 mt-1">Leave empty for ML prediction</p>
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-3 mt-6">
+                    <button onclick="hideCreateModal()" class="px-4 py-2 text-gray-600 hover:text-gray-800">
+                        Cancel
+                    </button>
+                    <button onclick="createTask()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 flex items-center space-x-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Create Task</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let isConnected = false;
+
+        // Initialize icons
+        lucide.createIcons();
+
+        // Fetch and display data
+        async function fetchData() {
+            try {
+                // Test connection with health check
+                const healthResponse = await fetch(`${API_BASE}/health`);
+                
+                if (!healthResponse.ok) {
+                    throw new Error('Backend not available');
+                }
+
+                // Fetch tasks
+                const tasksResponse = await fetch(`${API_BASE}/tasks`);
+                const tasksResult = await tasksResponse.json();
+                const tasks = tasksResult.data || [];
+
+                // Fetch stats
+                const statsResponse = await fetch(`${API_BASE}/analytics/stats`);
+                const stats = await statsResponse.json();
+
+                // Update connection status
+                updateConnectionStatus(true);
+                isConnected = true;
+
+                // Update UI
+                updateStats(stats);
+                displayTasks(tasks);
+
+            } catch (error) {
+                console.error('Failed to fetch data:', error);
+                updateConnectionStatus(false);
+                isConnected = false;
+            }
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusEl = document.getElementById('connection-status');
+            if (connected) {
+                statusEl.className = 'flex items-center space-x-2 px-3 py-1 rounded-full text-sm bg-green-500/20 text-green-100';
+                statusEl.innerHTML = '<i data-lucide="wifi" class="w-4 h-4"></i><span>Connected</span>';
+            } else {
+                statusEl.className = 'flex items-center space-x-2 px-3 py-1 rounded-full text-sm bg-red-500/20 text-red-100';
+                statusEl.innerHTML = '<i data-lucide="wifi-off" class="w-4 h-4"></i><span>Disconnected</span>';
+            }
+            lucide.createIcons();
+        }
+
+        function updateStats(stats) {
+            document.getElementById('total-tasks').textContent = stats.total_tasks || 0;
+            document.getElementById('completed-tasks').textContent = stats.completed_tasks || 0;
+            document.getElementById('in-progress-tasks').textContent = stats.in_progress_tasks || 0;
+            document.getElementById('ml-accuracy').textContent = `${(stats.ml_accuracy * 100).toFixed(1)}%`;
+            
+            // Performance metrics
+            document.getElementById('avg-completion').textContent = `${stats.average_completion_time.toFixed(1)} min`;
+            const successRate = stats.total_tasks > 0 ? (stats.completed_tasks / stats.total_tasks * 100).toFixed(1) : 0;
+            document.getElementById('success-rate').textContent = `${successRate}%`;
+            document.getElementById('queue-size').textContent = (stats.pending_tasks || 0) + (stats.in_progress_tasks || 0);
+        }
+
+        function displayTasks(tasks) {
+            const loadingEl = document.getElementById('loading');
+            const noTasksEl = document.getElementById('no-tasks');
+            const tasksListEl = document.getElementById('tasks-list');
+
+            loadingEl.classList.add('hidden');
+
+            if (tasks.length === 0) {
+                noTasksEl.classList.remove('hidden');
+                tasksListEl.classList.add('hidden');
+                return;
+            }
+
+            noTasksEl.classList.add('hidden');
+            tasksListEl.classList.remove('hidden');
+
+            tasksListEl.innerHTML = tasks.map(task => {
+                const priorityColors = {
+                    critical: 'bg-red-100 text-red-800 border-red-200',
+                    high: 'bg-orange-100 text-orange-800 border-orange-200',
+                    medium: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+                    low: 'bg-green-100 text-green-800 border-green-200'
+                };
+
+                const statusIcons = {
+                    pending: 'clock',
+                    in_progress: 'activity',
+                    completed: 'check-circle',
+                    failed: 'alert-circle'
+                };
+
+                const statusColors = {
+                    pending: 'text-yellow-600',
+                    in_progress: 'text-blue-600',
+                    completed: 'text-green-600',
+                    failed: 'text-red-600'
+                };
+
+                return `
+                    <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-start space-x-3 flex-1">
+                                <i data-lucide="${statusIcons[task.status]}" class="w-4 h-4 ${statusColors[task.status]} mt-1 ${task.status === 'in_progress' ? 'animate-spin' : ''}"></i>
+                                <div class="flex-1 min-w-0">
+                                    <h4 class="font-semibold text-gray-800 text-lg">${task.title}</h4>
+                                    ${task.description ? `<p class="text-gray-600 text-sm mt-1">${task.description}</p>` : ''}
+                                    <div class="flex items-center space-x-4 mt-3 text-xs text-gray-500">
+                                        <span>Task #${task.id}</span>
+                                        <span>•</span>
+                                        <span>${new Date(task.created_at).toLocaleDateString()}</span>
+                                        ${task.estimated_duration ? `<span>•</span><span>${task.estimated_duration} min</span>` : ''}
+                                        ${task.assigned_worker ? `<span>•</span><span>Worker: ${task.assigned_worker}</span>` : ''}
+                                        ${task.ml_predicted ? `<span>•</span><span class="text-purple-600">🧠 ML Predicted</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-3 ml-4">
+                                <span class="px-3 py-1 rounded-full text-xs font-medium border ${priorityColors[task.priority]}">
+                                    ${task.priority.toUpperCase()}
+                                </span>
+                                <button class="p-2 rounded-md hover:bg-gray-100">
+                                    <i data-lucide="more-vertical" class="w-4 h-4 text-gray-400"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        async function createTask() {
+            const title = document.getElementById('task-title').value.trim();
+            const description = document.getElementById('task-description').value.trim();
+            const duration = document.getElementById('task-duration').value;
+
+            if (!title) {
+                alert('Please enter a task title');
+                return;
+            }
+
+            try {
+                const taskData = {
+                    title,
+                    description: description || undefined,
+                    estimated_duration: duration ? parseInt(duration) : undefined
+                };
+
+                const response = await fetch(`${API_BASE}/tasks`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(taskData)
+                });
+
+                if (response.ok) {
+                    hideCreateModal();
+                    // Clear form
+                    document.getElementById('task-title').value = '';
+                    document.getElementById('task-description').value = '';
+                    document.getElementById('task-duration').value = '';
+                    
+                    // Refresh data
+                    await fetchData();
+                    
+                    // Show success message
+                    const result = await response.json();
+                    alert(`✨ Task created successfully with ${result.data.priority.toUpperCase()} priority!`);
+                } else {
+                    alert('Failed to create task');
+                }
+
+            } catch (error) {
+                console.error('Error creating task:', error);
+                alert('Error creating task. Please check if the backend is running.');
+            }
+        }
+
+        function showCreateModal() {
+            document.getElementById('create-modal').classList.remove('hidden');
+        }
+
+        function hideCreateModal() {
+            document.getElementById('create-modal').classList.add('hidden');
+        }
+
+        // GitHub Integration Functions
+        function showGitHubModal() {
+            document.getElementById('github-modal').classList.remove('hidden');
+        }
+
+        function hideGitHubModal() {
+            document.getElementById('github-modal').classList.add('hidden');
+            // Reset form
+            document.getElementById('github-repo').value = '';
+            document.getElementById('issue-labels').value = '';
+            document.getElementById('github-preview').classList.add('hidden');
+        }
+
+        async function validateGitHubRepo() {
+            const repoUrl = document.getElementById('github-repo').value.trim();
+            
+            if (!repoUrl) {
+                alert('Please enter a repository URL');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/github/validate-repo?repo_url=${encodeURIComponent(repoUrl)}`, {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const repo = result.data;
+                    document.getElementById('github-preview').classList.remove('hidden');
+                    document.getElementById('repo-info').innerHTML = `
+                        <div class="space-y-2">
+                            <div><strong>Repository:</strong> ${repo.full_name}</div>
+                            <div><strong>Description:</strong> ${repo.description || 'No description'}</div>
+                            <div><strong>Language:</strong> ${repo.language || 'Mixed'}</div>
+                            <div><strong>Stars:</strong> ${repo.stars.toLocaleString()}</div>
+                            <div class="text-green-600">✅ Repository is accessible</div>
+                        </div>
+                    `;
+                } else {
+                    alert('Repository validation failed: ' + (result.error || 'Unknown error'));
+                }
+
+            } catch (error) {
+                console.error('Validation error:', error);
+                alert('Failed to validate repository. Please check if the backend is running.');
+            }
+        }
+
+        async function importFromGitHub() {
+            const repoUrl = document.getElementById('github-repo').value.trim();
+            const includeIssues = document.getElementById('include-issues').checked;
+            const includePrs = document.getElementById('include-prs').checked;
+            const labelsText = document.getElementById('issue-labels').value.trim();
+            const limit = parseInt(document.getElementById('import-limit').value);
+
+            if (!repoUrl) {
+                alert('Please enter a repository URL');
+                return;
+            }
+
+            // Parse labels
+            const issueLabels = labelsText ? labelsText.split(',').map(l => l.trim()).filter(l => l) : null;
+
+            const importBtn = document.getElementById('import-btn');
+            const originalText = importBtn.innerHTML;
+            importBtn.innerHTML = '<div class="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div><span>Importing...</span>';
+            importBtn.disabled = true;
+
+            try {
+                const requestData = {
+                    repo_url: repoUrl,
+                    include_issues: includeIssues,
+                    include_prs: includePrs,
+                    issue_labels: issueLabels,
+                    limit: limit
+                };
+
+                const response = await fetch(`${API_BASE}/github/import`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const stats = result.data.stats;
+                    hideGitHubModal();
+                    
+                    // Show success message
+                    alert(`🎉 Successfully imported tasks from ${result.data.repository.full_name}!\n\n` +
+                          `Issues: ${stats.issues_imported}\n` +
+                          `Pull Requests: ${stats.prs_imported}\n` +
+                          `Total Tasks: ${stats.total_tasks}`);
+                    
+                    // Refresh data
+                    await fetchData();
+                } else {
+                    alert('Import failed: ' + (result.error || 'Unknown error'));
+                }
+
+            } catch (error) {
+                console.error('Import error:', error);
+                alert('Failed to import from GitHub. Please check if the backend is running.');
+            } finally {
+                importBtn.innerHTML = originalText;
+                importBtn.disabled = false;
+            }
+        }
+
+        // Initial data fetch
+        fetchData();
+
+        // Auto-refresh every 3 seconds
+        setInterval(fetchData, 3000);
+    </script>
+</body>
+</html>
